@@ -2,6 +2,8 @@
 
 A [Claude Code](https://claude.ai/code) skill that teaches any subject by generating a **wiki knowledge base** — interconnected markdown files you read directly, instead of learning through long AI dialogues.
 
+[中文文档](README_CN.md)
+
 > **核心理念**: 你通过阅读 AI 生成的章节文件来学习，而不是和 AI 进行冗长的对话。遇到不懂的地方时问 AI，它会从章节内容中给你简短的解答。AI 负责生成高质量的教学内容、出测验题、记录学习进度。
 
 ## Table of Contents
@@ -29,19 +31,23 @@ A [Claude Code](https://claude.ai/code) skill that teaches any subject by genera
 
 ## What Makes Zee-tutor Different?
 
-Traditional AI tutoring works like this: you chat with AI, it teaches you in the conversation, and when the chat ends, the knowledge is gone. You have to re-explain your context in every new conversation.
+Traditional AI tutoring (like the `interactive-tutor` pattern) runs everything in **one long conversation**. This breaks down as the conversation grows:
 
-**Zee-tutor flips this model:**
+- The context window fills with chat history. The AI starts **forgetting the skill's system prompt and rules**.
+- It reverts to generic ChatGPT behavior — giving long lectures instead of generating structured chapters, forgetting to track progress, ignoring format rules.
+- You waste time reminding the AI "don't lecture me, just generate the chapter."
 
-| Traditional AI Tutoring | Zee-tutor |
+**Zee-tutor solves the context-bloat problem by splitting work across multiple short, role-specific conversations:**
+
+| Traditional AI Tutor | Zee-tutor |
 |---|---|
-| Learning happens in chat | Learning happens by reading generated wiki files |
-| Context lost between sessions | Wiki files persist as shared memory across conversations |
-| AI lectures you | You read at your own pace, ask only when stuck |
-| No structured curriculum | Full syllabus with chapters, quizzes, labs, and projects |
-| One-size-fits-all | Adapts depth by goal: exam / understanding / engineering / balanced |
+| One long conversation for everything | Multiple short, role-specific conversations |
+| Context grows → AI forgets skill rules → goes off-script | Short context → AI always remembers and follows the rules |
+| You remind AI "don't lecture me" repeatedly | Each session has a tight scope, no reminders needed |
+| Knowledge vanishes when chat ends | Wiki files persist as your permanent knowledge base |
+| Ad-hoc, unplanned teaching | Full syllabus with planned chapters, quizzes, labs, projects |
 
-The wiki is the **single source of truth**. Every generated chapter, quiz, lab, and project is stored as a file you own forever.
+The wiki is the **single source of truth** across all conversations. Every chapter, quiz, lab, and project is a file you own forever.
 
 ## How It Works
 
@@ -79,7 +85,13 @@ my-course/              ← One folder per course you're learning
 - [Claude Code](https://docs.anthropic.com/en/docs/claude-code) installed
 - Git
 
-### Method 1: Manual Install
+### Method 1: One-Liner (npx)
+
+```bash
+npx degit LilZeeCN/zee-tutor ~/.newmax/skills/Zee-tutor
+```
+
+### Method 2: Manual Install
 
 ```bash
 # 1. Clone this repository to your Claude Code skills directory
@@ -89,7 +101,7 @@ git clone https://github.com/LilZeeCN/zee-tutor.git ~/.newmax/skills/Zee-tutor
 # "Use Zee-tutor. Teach me Rust."
 ```
 
-### Method 2: Via Claude Code Skill Install
+### Method 3: Via Claude Code Skill Install
 
 If your Claude Code distribution supports skill installation:
 
