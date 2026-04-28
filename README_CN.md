@@ -83,7 +83,6 @@ my-course/              ← 每个课程一个文件夹
 ### 前置条件
 
 - 已安装 [Claude Code](https://docs.anthropic.com/en/docs/claude-code)
-- Git
 
 ### 方法一：一行命令（npx）
 
@@ -91,23 +90,12 @@ my-course/              ← 每个课程一个文件夹
 npx degit LilZeeCN/zee-tutor ~/.newmax/skills/Zee-tutor
 ```
 
-### 方法二：手动安装
+无需 Git。使用 [degit](https://github.com/Rich-Harris/degit) 直接下载仓库。
+
+### 方法二：Git 克隆
 
 ```bash
-# 1. 克隆此仓库到 Claude Code 技能目录
 git clone https://github.com/LilZeeCN/zee-tutor.git ~/.newmax/skills/Zee-tutor
-
-# 2. 技能已就绪。开启新的 Claude Code 对话，说：
-# "Use Zee-tutor. Teach me Rust."
-```
-
-### 方法三：通过 Claude Code 技能安装
-
-如果你的 Claude Code 发行版支持技能安装：
-
-```bash
-# 直接从 GitHub 安装
-claude skills install LilZeeCN/zee-tutor
 ```
 
 ### 验证安装

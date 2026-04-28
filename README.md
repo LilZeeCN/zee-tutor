@@ -83,7 +83,6 @@ my-course/              ← One folder per course you're learning
 ### Prerequisites
 
 - [Claude Code](https://docs.anthropic.com/en/docs/claude-code) installed
-- Git
 
 ### Method 1: One-Liner (npx)
 
@@ -91,23 +90,12 @@ my-course/              ← One folder per course you're learning
 npx degit LilZeeCN/zee-tutor ~/.newmax/skills/Zee-tutor
 ```
 
-### Method 2: Manual Install
+No Git required. Uses [degit](https://github.com/Rich-Harris/degit) to download the repo directly.
+
+### Method 2: Git Clone
 
 ```bash
-# 1. Clone this repository to your Claude Code skills directory
 git clone https://github.com/LilZeeCN/zee-tutor.git ~/.newmax/skills/Zee-tutor
-
-# 2. The skill is now available. Start a new Claude Code conversation and say:
-# "Use Zee-tutor. Teach me Rust."
-```
-
-### Method 3: Via Claude Code Skill Install
-
-If your Claude Code distribution supports skill installation:
-
-```bash
-# Install directly from GitHub
-claude skills install LilZeeCN/zee-tutor
 ```
 
 ### Verify Installation
