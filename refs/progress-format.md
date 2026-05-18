@@ -12,15 +12,17 @@
 - Chapters completed: {read count}/{total}
 
 ## Chapter Status
-| Ch | Topic | Read | Quiz | Score | Next Review |
-|----|-------|------|------|-------|-------------|
-| 01 | {topic} | ✅ | ✅ | 5/5 | — |
-| 02 | {topic} | ✅ | ✅ | 3/5 | 2026-04-28 |
-| 03 | {topic} | 🔲 | 🔲 | — | — |
+| Ch | Topic | Read | Quiz | Score | Next Review | Maintenance |
+|----|-------|------|------|-------|-------------|-------------|
+| 01 | {topic} | ✅ | ✅ | 5/5 | — | 2026-05-18 |
+| 02 | {topic} | ✅ | ✅ | 3/5 | 2026-04-28 | — |
+| 03 | {topic} | 🔲 | 🔲 | — | — | — |
 
 ## Concepts to Review
-- Ch 02: {concept} ({reason})
-- Ch 03: {concept} ({reason})
+| Ch | Concept | Last Quiz | Judgment | Review Round | Next Review |
+|----|---------|-----------|----------|--------------|-------------|
+| 02 | {concept} | Q3 | ❌ | Round 1 | 2026-04-23 |
+| 03 | {concept} | Q2 | ⚠️ | Round 2 | 2026-05-01 |
 
 ## Labs
 | Lab | Title | Status | Review Date |
@@ -82,15 +84,30 @@ Remove an entry when the learner demonstrates understanding on re-quiz or in cla
 
 ## Spaced Repetition Algorithm
 
-The algorithm escalates intervals for persistent weakness:
+See `refs/spaced-repetition.md` for the full algorithm with evidence citations.
+
+### Summary Schedule
 
 | Attempt | Score | Action |
 |---------|-------|--------|
-| 1st quiz | 5/5 | Mastered. Clear `Next Review`. |
-| 1st quiz | ≤4/5 | Set `Next Review` = quiz date + 7 days. Add weak concepts to `Concepts to Review`. |
-| Re-quiz | ≥4/5 | Mastered. Clear `Next Review`. Remove from `Concepts to Review`. |
-| Re-quiz (2nd) | <4/5 | Set `Next Review` = re-quiz date + 14 days. Keep in `Concepts to Review`. |
-| Re-quiz (3rd+) | <4/5 | Mark chapter as **needs re-study**. Suggest the learner re-read the chapter before next quiz. Set `Next Review` = re-quiz date + 14 days. |
+| 1st quiz | 5/5 | Mastered. Enter maintenance track (review at +30 days). |
+| 1st quiz | 4/5 | Set `Next Review` = quiz date + 3 days. Add weak concepts. |
+| 1st quiz | ≤3/5 | Set `Next Review` = quiz date + 1 day (fast-track). Add weak concepts. |
+| Re-quiz (Round N) | ≥4/5 | Mastered. Enter maintenance track. Remove from Concepts to Review. |
+| Re-quiz (Round N) | <4/5 | Expand interval per schedule in refs/spaced-repetition.md. |
+| Maintenance review | Fail | Drop concept back to Round 2 of standard schedule. |
+
+### Concept-Level Tracking
+Track review schedules per concept, not per chapter. Each quiz question maps to 1-2 concepts. Different concepts within the same chapter can be on different schedules. See `refs/spaced-repetition.md` Section 3.
+
+## Maintenance Reviews
+
+Concepts that reach mastery (5/5 on first quiz) enter a maintenance track:
+- First maintenance review: 30 days after mastery.
+- Subsequent reviews: every 60 days until course completion.
+- A maintenance review is a single question on the concept, not a full quiz.
+- If failed, the concept drops back to Round 2 of the standard schedule.
+- See `refs/spaced-repetition.md` Section 5 for the full maintenance protocol.
 
 ## Learner Stuck Detection
 
@@ -102,6 +119,17 @@ Watch for these signals across conversations:
 | Same chapter quiz score persistently low | ≤3/5 on 2+ attempts | Mark chapter as **needs re-study**, suggest targeted re-read of weak sections |
 | Same concept appears in `Concepts to Review` for >21 days | 21 days without resolution | Offer to generate a focused mini-quiz (3 questions) on just that concept |
 | Lab submission fails review 2+ times | 2 reviews with ⚠️ | Check if the lab has a quality issue (per `refs/assignment-quality.md` review protocol) before attributing to learner |
+
+## Confidence Calibration
+
+```markdown
+## Confidence Calibration
+- Last quiz: {date}
+- Pattern: {calibrated | overconfident on {topics} | underconfident on {topics}}
+- Action: {recommended adjustment}
+```
+
+Update after each quiz. See `refs/quiz-enhancement.md` for calibration report format and patterns to flag.
 
 ## Course Completion Criteria
 

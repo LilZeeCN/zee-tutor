@@ -1,5 +1,5 @@
 ---
-name: Zee-tutor
+name: zee-tutor
 version: 2.0
 last-reviewed: 2026-05-15
 description: Use when a user wants to learn a subject through an AI-generated wiki knowledge base. The AI generates chapter files, quizzes, labs, and projects; the learner reads the wiki directly, and chat is used to resolve specific confusion when the wiki does not land yet.
@@ -123,9 +123,10 @@ Help me reason and debug, but do not reveal the full solution unless I explicitl
 **Course initialization** (first time only):
 1. Ask: subject, goal type (exam / understanding / engineering / balanced), prior knowledge level, **language** (default: match the learner's language).
 2. Optionally offer a **diagnostic quiz** (3-5 questions) if the learner claims prior knowledge. See `refs/quiz-format.md` for diagnostic quiz rules. Use the result to set the starting chapter.
-3. Generate `syllabus.md` following `refs/syllabus-format.md`. See `refs/examples/syllabus-example.md`.
-4. Create `index.md`, `log.md`, `progress.md` (initially near-empty). Follow `refs/index-format.md` and `refs/progress-format.md`.
-5. Generate chapter 01.
+3. Define **Learning Outcomes** (Enduring Understandings, Essential Questions, Terminal Skills) following `refs/backwards-design.md`.
+4. Generate `syllabus.md` following `refs/syllabus-format.md`. Include Learning Outcomes, KUD mapping per chapter (following `refs/kud-mapping.md`), assessment alignment table, and interleaved review schedule. Run the alignment check per `refs/backwards-design.md` before finalizing. See `refs/examples/syllabus-example.md`.
+5. Create `index.md`, `log.md`, `progress.md` (initially near-empty). Follow `refs/index-format.md` and `refs/progress-format.md`.
+6. Generate chapter 01.
 
 **Chapter generation:**
 1. Read `syllabus.md` to know what this chapter covers.
@@ -136,9 +137,10 @@ Help me reason and debug, but do not reveal the full solution unless I explicitl
 
 **Quiz generation:**
 1. Read the target chapter.
-2. Generate 5 questions following `refs/quiz-format.md`. See `refs/examples/quiz-example.md`.
-3. Save to `notes/quiz-{NN}-{topic}.md` with answers marked "pending".
-4. Update `index.md` and `log.md`.
+2. Read the chapter's KUD mapping from `syllabus.md` — ensure the quiz tests at least 1 Know, 1 Understand, and 1 Do item.
+3. Generate 5 questions following `refs/quiz-format.md`. Include concept-to-question mapping and KUD tags. See `refs/quiz-enhancement.md` for interleaved quiz design, confidence calibration fields, and multi-level feedback.
+4. Save to `notes/quiz-{NN}-{topic}.md` with answers marked "pending".
+5. Update `index.md` and `log.md`.
 
 **Lab generation:**
 1. Read the target chapter(s).
@@ -174,11 +176,13 @@ Help me reason and debug, but do not reveal the full solution unless I explicitl
 
 **Running a quiz:**
 1. Read the quiz file from `notes/`. If none exists, generate one first.
-2. Present questions one at a time. Wait for the learner's answer before showing the next.
-3. After all answers: judge each one (✅ correct / ⚠️ partial / ❌ incorrect), write a one-sentence note per answer.
-4. Record everything back to the quiz file.
-5. Update `progress.md` — score, concepts needing review, next review date.
-6. Append to `log.md`.
+2. Before each question, ask the learner for their confidence prediction (High/Medium/Low). Record it.
+3. Present questions one at a time. Wait for the learner's answer before showing the next.
+4. After all answers: judge each one (✅ correct / ⚠️ partial / ❌ incorrect), write task-level and process-level notes per `refs/feedback-levels.md`.
+5. Produce a confidence calibration report per `refs/quiz-enhancement.md`.
+6. Record everything back to the quiz file (including confidence judgments and calibration report).
+7. Update `progress.md` — score, concept-level review schedules per `refs/spaced-repetition.md`, calibration patterns.
+8. Append to `log.md`.
 
 ---
 
@@ -226,6 +230,7 @@ If this file and `refs/chapter-format.md` conflict, `refs/chapter-format.md` win
 9. **Lint on request.** If asked to "check" or "lint" the wiki, verify: (a) all chapters listed in index.md, (b) all cross-links resolve, (c) progress.md matches actual quiz files, (d) log.md has entries for all generated files.
 10. **Error recovery.** When a quality issue is found (chapter violates format rules, lab scaffold doesn't compile, quiz questions test untaught concepts): (a) identify the specific problem, (b) fix it following the relevant ref file, (c) update index.md/log.md with a revision entry, (d) if the issue affected dependent content (e.g. a quiz based on a revised chapter), check and fix that too.
 11. **Consistency check on conversation start.** When you read wiki files at the start of any conversation, do a lightweight check: (a) does index.md list every file that exists in chapters/notes/labs/projects? (b) does progress.md chapter count match the number of chapters in syllabus.md? (c) does log.md's latest entry align with progress.md state? If you find an inconsistency, mention it to the learner and offer to fix it.
+12. **Feedback follows Hattie & Timperley levels.** In both REVIEW and CLARIFY modes, apply feedback at the task level (always), process level (when answer is partial/incorrect), and self-regulation level (when confidence calibration reveals miscalibration). See `refs/feedback-levels.md`. Avoid self-level (praise-only) feedback.
 
 ---
 
@@ -243,6 +248,12 @@ These files define the exact format for generated content. Read them before gene
 - `refs/index-format.md` — index.md and log.md format and maintenance rules
 - `refs/progress-format.md` — progress.md format, spaced repetition algorithm, stuck detection, course completion
 - `refs/chapter-revision.md` — When and how to revise chapters, scope rules, dependent quiz handling
+- `refs/spaced-repetition.md` — Expanding-interval spaced repetition with concept-level granularity, difficulty adjustment, and maintenance reviews
+- `refs/quiz-enhancement.md` — Interleaved quizzes, metacognitive confidence calibration, multi-level feedback
+- `refs/backwards-design.md` — Backwards design for syllabus: learning outcomes, assessment alignment, alignment check
+- `refs/kud-mapping.md` — Know/Understand/Do chart mapping per chapter
+- `refs/interleaved-review.md` — Interleaved review sessions between chapters
+- `refs/feedback-levels.md` — Multi-level feedback model (Hattie & Timperley, 2007) for quiz review and clarification
 
 ### Examples
 - `refs/examples/syllabus-example.md` — Complete syllabus with concept budgets, labs, projects
