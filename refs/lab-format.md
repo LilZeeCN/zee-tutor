@@ -63,3 +63,51 @@ When done, tell the tutor. Your code will be reviewed and the result logged to p
 6. For code-heavy labs, include tests or checks that fail for the initial scaffold and pass when the target skill is implemented.
 7. TODOs must be precise, concept-aligned, and solution-preserving: tell the learner what behavior to implement and why, but not the full answer.
 8. If the lab is non-code, replace tests/scripts with an explicit rubric or checklist that verifies the target mental move.
+
+## Non-Code Adaptation
+
+For subjects that are not programming (e.g. history, philosophy, biology, math proofs), replace the code-centric directory structure with equivalent artifacts:
+
+```
+labs/lab-01-topic/
+├── README.md              ← instructions with rubric
+├── starter/
+│   ├── worksheet.md       ← editable: prompts, questions, or blanks to fill
+│   ├── provided/          ← frozen: source texts, datasets, reference tables
+│   └── rubric.md          ← frozen: how the work will be evaluated
+├── reviews/               ← review notes (on request)
+└── solution/              ← model answers (on request)
+```
+
+### README.md for non-code labs
+
+```markdown
+# Lab {N}: {Title}
+> Chapters: [[chapters/02-topic]]
+> Difficulty: beginner | intermediate | advanced
+> Estimated time: 30-60 min
+> Editable: starter/worksheet.md
+> Frozen: starter/provided/, starter/rubric.md
+
+## Objective
+What mental move this lab practices (e.g. "construct a valid argument using modus ponens").
+
+## Instructions
+Step-by-step prompts or questions. Each must map to a chapter concept.
+
+## Submission
+Complete `starter/worksheet.md` and tell the tutor. Your work will be reviewed against `starter/rubric.md`.
+```
+
+### Rubric format
+
+```markdown
+# Rubric: Lab {N} — {Title}
+
+| Criterion | Target | Evidence |
+|-----------|--------|----------|
+| {e.g. "Correctly identifies premises and conclusions"} | {e.g. "All 3 arguments analyzed correctly"} | {how the tutor checks} |
+| {e.g. "Constructs valid counterexample"} | {e.g. "At least 1 valid counterexample"} | {how the tutor checks} |
+
+Pass: all criteria met. Partial: most criteria met. Needs revision: ≥1 criterion fully missing.
+```

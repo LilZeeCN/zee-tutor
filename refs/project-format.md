@@ -77,3 +77,20 @@ When done, tell the tutor. The project will be reviewed milestone by milestone a
 8. Every milestone must map to chapter concepts, TODOs, and tests/checks or a clear manual review rubric.
 9. Tests/checks should fail for the initial scaffold and become progressively passable as milestones are completed.
 10. Pre-fill setup and boilerplate that are not the target skill; difficulty should come from design judgment and concept application, not environment friction.
+
+## Non-Code Adaptation
+
+For non-programming subjects, replace the code scaffold with research or analysis artifacts:
+
+```
+projects/proj-01-topic/
+├── README.md              ← project brief + milestones
+├── starter/
+│   ├── notes.md           ← editable: the learner's working document
+│   ├── provided/          ← frozen: source materials, datasets, templates
+│   └── rubric.md          ← frozen: milestone-level evaluation criteria
+├── reviews/
+└── solution/              ← model answer (on request)
+```
+
+Each milestone in a non-code project produces a deliverable (an essay section, an analysis, a documented argument) evaluated against `rubric.md`. The milestone checkpoint is a tutor review, not a test script.

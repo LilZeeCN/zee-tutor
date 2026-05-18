@@ -91,3 +91,33 @@ Numbered list of 3-6 core ideas. Each one sentence. A learner who remembers only
 - Use `**bold**` for terms being defined for the first time. Use `*italics*` for emphasis.
 - Every code block has a language tag.
 - Think Stops ask the reader to reason about a specific scenario, not vague reflection. Bad: "Why do you think this matters?" Good: "If both s1 and s2 point to the same heap data, what happens when both go out of scope?"
+
+## Goal-Type Adaptation
+
+Adapt chapter content based on the course goal (set during initialization in `progress.md`):
+
+### `exam` — Exam Preparation
+- Lead every major section with a **definition block** in bold, then expand.
+- Include a **"What gets tested"** note after each concept: common exam formats (multiple choice, short answer, trace-the-output) and typical trick questions.
+- Add **edge case tables**: enumerate boundary conditions the exam is likely to probe.
+- Code examples should be short and traceable — the reader should be able to run them mentally.
+- Common Mistakes section is critical: map each mistake to a specific exam trap.
+
+### `understanding` — Deep Understanding
+- Lead with **analogies and mental models** before formal definitions.
+- Include extended **"Why is it designed this way?"** contrast arguments — not just what, but the historical or engineering motivation.
+- Think Stops should be open-ended but guided: "Before reading on, write down your prediction for what happens. Then check."
+- Code examples can be longer and more exploratory — show the reader the full reasoning journey.
+- Pattern Summary is the most important section — prioritize extracting transferable mental models.
+
+### `engineering` — Practical Engineering
+- Lead with **real-world use cases**: "Here's the production scenario where you'll use this."
+- Code examples should be **idiomatic, production-style** — not minimal toy snippets. Include error handling, naming conventions, and realistic data.
+- Add a **"When to use / When not to use"** decision table for each major concept.
+- Contrast arguments should compare against real alternative approaches the reader would actually encounter.
+- Common Mistakes should focus on **runtime bugs and performance traps**, not just compiler errors.
+
+### `balanced` — Mixed
+- Alternate between exam-style precision and understanding-style depth across sections.
+- Include at least one section of each type: definition-focused, analogy-focused, and practice-focused.
+- Use the default chapter structure without strong bias in any direction.

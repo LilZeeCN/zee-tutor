@@ -3,6 +3,9 @@
 > Chapters: [[chapters/03-ownership]], [[chapters/04-borrowing-and-references]], [[chapters/05-structs-and-enums]], [[chapters/06-collections]], [[chapters/07-error-handling]]
 > Difficulty: intermediate
 > Estimated time: 3-4 hours
+> Editable paths: `starter/src/`
+> Frozen paths: `starter/tests/`, `starter/provided/`, `starter/run.sh`, `starter/test.sh`
+> Check command: `cd starter && ./test.sh`
 
 ## Overview
 
@@ -79,3 +82,206 @@ This project ties together ownership (who owns the stored data?), borrowing (how
 ## Submission
 
 When done, tell the tutor. The project will be reviewed milestone by milestone and the result logged to progress.md.
+
+---
+
+## Full Directory Structure (Quality Standard)
+
+```
+projects/proj-01-mini-kv-store/
+├── README.md                 ← this file
+├── starter/
+│   ├── src/
+│   │   ├── main.rs           ← editable: REPL loop
+│   │   ├── store.rs          ← editable: Store struct + methods
+│   │   └── command.rs        ← editable: Command enum + parser
+│   ├── tests/
+│   │   ├── m1_store_basics.rs   ← frozen: Milestone 1 tests
+│   │   └── m2_delete_list.rs    ← frozen: Milestone 2 tests
+│   ├── provided/
+│   │   └── (none)
+│   ├── run.sh                ← frozen: runs `cargo run`
+│   ├── test.sh               ← frozen: runs `cargo test`
+│   └── Cargo.toml            ← frozen: project manifest
+├── reviews/
+└── solution/
+```
+
+### starter/src/store.rs (scaffold)
+
+```rust
+// TODO: Define StoreError enum.
+// Why: Practices error type design — Ch 07.
+// Hint: What can go wrong? At minimum: key not found.
+// Constraint: Must implement std::fmt::Display.
+
+pub struct Store {
+    // TODO: Define internal storage.
+    // Why: Practices choosing owned collections — Ch 06.
+    // Hint: Need to map String keys to String values.
+    // Constraint: Field must be private.
+}
+
+impl Store {
+    pub fn new() -> Self {
+        // TODO: Return an empty Store.
+        // Why: Practices struct initialization — Ch 05.
+        todo!()
+    }
+
+    pub fn set(&mut self, key: String, value: String) {
+        // TODO: Insert or overwrite the key-value pair.
+        // Why: Practices ownership transfer into a collection — Ch 03, Ch 06.
+        // Constraint: Must take ownership of both key and value.
+        todo!()
+    }
+
+    pub fn get(&self, key: &str) -> Option<&str> {
+        // TODO: Return a borrowed reference to the value, or None.
+        // Why: Practices borrowing for read-only access — Ch 04.
+        // Constraint: Must not clone. Return type is &str, not String.
+        todo!()
+    }
+
+    pub fn delete(&mut self, key: &str) -> Result<String, StoreError> {
+        // TODO: Remove the key, return the owned value or an error.
+        // Why: Practices Result-based error handling — Ch 07.
+        // Constraint: Must return ownership of the removed String.
+        todo!()
+    }
+
+    pub fn list(&self) -> impl Iterator<Item = (&String, &String)> {
+        // TODO: Return an iterator over all key-value pairs.
+        // Why: Practices returning borrowed iterators — Ch 04, Ch 06.
+        // Constraint: Must not allocate or clone.
+        todo!()
+    }
+}
+```
+
+### starter/src/command.rs (scaffold)
+
+```rust
+pub enum Command {
+    Set(String, String),
+    Get(String),
+    Delete(String),
+    List,
+    Quit,
+}
+
+pub fn parse_cmd(input: &str) -> Result<Command, String> {
+    // TODO: Parse a string like "SET key value" into a Command.
+    // Why: Practices enum construction and string parsing — Ch 05, Ch 06.
+    // Hint: split_whitespace() gives you an iterator of &str slices.
+    // Constraint: Must return Err for invalid input. Never panic.
+    todo!()
+}
+```
+
+### starter/src/main.rs (scaffold)
+
+```rust
+mod store;
+mod command;
+
+use store::Store;
+use command::{Command, parse_cmd};
+
+fn main() {
+    let mut store = Store::new();
+    println!("minidb — type HELP for commands, QUIT to exit");
+
+    // TODO: Implement the REPL loop.
+    // Why: Practices I/O, loops, and error handling integration — Ch 02, Ch 07.
+    // Hint: std::io::stdin().read_line(&mut buf) reads a line.
+    // Constraint: Must handle parse errors gracefully (print message, continue).
+    // Constraint: Must print results clearly for GET, DELETE, LIST.
+    todo!()
+}
+```
+
+### starter/tests/m1_store_basics.rs (frozen)
+
+```rust
+// Frozen — do not modify.
+// Milestone 1 tests: Store basics (set, get)
+
+// use minidb::store::Store;
+
+#[test]
+fn m1_set_and_get() {
+    let mut store = Store::new();
+    store.set("name".to_string(), "Alice".to_string());
+    assert_eq!(store.get("name"), Some("Alice"));
+}
+
+#[test]
+fn m1_overwrite() {
+    let mut store = Store::new();
+    store.set("key".to_string(), "old".to_string());
+    store.set("key".to_string(), "new".to_string());
+    assert_eq!(store.get("key"), Some("new"));
+}
+
+#[test]
+fn m1_get_missing_key() {
+    let store = Store::new();
+    assert_eq!(store.get("nonexistent"), None);
+}
+```
+
+### starter/tests/m2_delete_list.rs (frozen)
+
+```rust
+// Frozen — do not modify.
+// Milestone 2 tests: Delete and list
+
+#[test]
+fn m2_delete_existing() {
+    let mut store = Store::new();
+    store.set("key".to_string(), "value".to_string());
+    let result = store.delete("key");
+    assert!(result.is_ok());
+    assert_eq!(result.unwrap(), "value");
+    assert_eq!(store.get("key"), None);
+}
+
+#[test]
+fn m2_delete_missing() {
+    let mut store = Store::new();
+    let result = store.delete("nope");
+    assert!(result.is_err());
+}
+```
+
+### starter/Cargo.toml (frozen)
+
+```toml
+[package]
+name = "minidb"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "minidb"
+path = "src/main.rs"
+
+[lib]
+name = "minidb"
+path = "src/store.rs"
+```
+
+### starter/run.sh (frozen)
+
+```bash
+#!/bin/bash
+cargo run
+```
+
+### starter/test.sh (frozen)
+
+```bash
+#!/bin/bash
+cargo test
+```
