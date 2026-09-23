@@ -1,28 +1,17 @@
 # Lab Format Specification
 
-Labs are hands-on projects stored in `labs/lab-{number}-{topic}/`. They turn chapter knowledge into practical skill.
+Labs are hands-on exercises stored in `labs/lab-{number}-{topic}/`. They turn chapter knowledge into practical skill.
 
 ## Directory Structure
-```
-labs/lab-01-topic/
-├── README.md          ← instructions (the main file)
-├── starter/           ← starter code (if any)
-│   ├── src/           ← editable learner code
-│   ├── tests/         ← frozen checks when applicable
-│   ├── provided/      ← frozen helpers/data when applicable
-│   ├── run.sh         ← run command for code-heavy labs
-│   └── test.sh        ← check command for code-heavy labs
-├── reviews/           ← review notes, generated only when requested
-└── solution/          ← reference solution (generated on request)
-    └── ...
-```
+
+Use the tier-specific layout in `refs/assignment-quality.md`. `README.md` declares editable and frozen paths. Structured work must include an editable path for learner-written tests; open work leaves implementation and tests to the learner.
 
 ## README.md Structure
 
 ```markdown
 # Lab {N}: {Title}
 > Chapters: [[chapters/03-topic]], [[chapters/04-topic]]
-> Difficulty: beginner | intermediate | advanced
+> Difficulty: guided | structured | open
 > Estimated time: 30-60 min
 > Editable paths: `starter/src/`
 > Frozen paths: `starter/tests/`, `starter/provided/`, `starter/run.sh`, `starter/test.sh`
@@ -51,18 +40,16 @@ Remember from [[chapters/03-topic]] that...
 Optional extensions for learners who finish early.
 
 ## Completion
-When done, tell the tutor. Your code will be reviewed and the result logged to progress.md.
+When done, request a review. That request includes recording the result in progress and the activity log; ordinary coaching remains chat-only.
 ```
 
 ## Design Rules
-1. Each lab exercises 1-3 chapters, not more.
+1. Each lab exercises 1-2 chapters, not more. (3+ chapters is project territory.)
 2. Requirements must be specific enough to verify programmatically or by inspection.
-3. The starter code should compile/run but be incomplete — the learner fills in the gaps.
-4. Difficulty should match the chapters it covers, not jump ahead.
-5. Apply `refs/assignment-quality.md` before release.
-6. For code-heavy labs, include tests or checks that fail for the initial scaffold and pass when the target skill is implemented.
-7. TODOs must be precise, concept-aligned, and solution-preserving: tell the learner what behavior to implement and why, but not the full answer.
-8. If the lab is non-code, replace tests/scripts with an explicit rubric or checklist that verifies the target mental move.
+3. Guided/structured starter code compiles/runs but fails the target checks until completed. Open labs provide acceptance criteria instead of a scaffold.
+4. Content must not jump ahead of the chapters it covers.
+5. Before generating, read `progress.md` and pick the difficulty tier per the Difficulty Tiers section of `refs/assignment-quality.md`.
+6. Apply `refs/assignment-quality.md` (layout, TODO design, tests, publishability gate) before release.
 
 ## Non-Code Adaptation
 
@@ -84,10 +71,11 @@ labs/lab-01-topic/
 ```markdown
 # Lab {N}: {Title}
 > Chapters: [[chapters/02-topic]]
-> Difficulty: beginner | intermediate | advanced
+> Difficulty: guided | structured | open
 > Estimated time: 30-60 min
-> Editable: starter/worksheet.md
-> Frozen: starter/provided/, starter/rubric.md
+> Editable paths: `starter/worksheet.md`
+> Frozen paths: `starter/provided/`, `starter/rubric.md`
+> Check command: self-check against `starter/rubric.md`
 
 ## Objective
 What mental move this lab practices (e.g. "construct a valid argument using modus ponens").

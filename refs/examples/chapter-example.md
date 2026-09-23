@@ -1,42 +1,43 @@
-# 3. Ownership — Rust's Core Design
+# 03. Ownership — Rust's Core Design
 
-> Prerequisites: [[01-variables-and-types]], [[02-functions-and-control-flow]]
+> Prerequisites: [[chapters/01-variables-and-types]], [[chapters/02-functions-and-control-flow]]
 > Estimated time: 45 min
 
 ## Every Language Has to Answer One Question
 
-Here's a C function that looks perfectly reasonable:
+Here's a C program that looks perfectly reasonable:
 
 ```c
-char *greeting() {
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+char *greeting(void) {
     char *msg = malloc(64);
+    if (msg == NULL) { exit(EXIT_FAILURE); }
     strcpy(msg, "Hello, world!");
     return msg;
 }
 
-int main() {
+int main(void) {
     char *a = greeting();
     char *b = a;          // now both a and b point to the same memory
     free(a);
-    printf("%s\n", b);    // 💥 use-after-free — undefined behavior
-    free(b);              // 💥 double free — heap corruption
+    printf("%s\n", b);    // use-after-free — undefined behavior
+    free(b);              // double free — also undefined behavior
     return 0;
 }
 ```
 
-This compiles without warnings. It runs — sometimes. The bug shows up at 3am in production when the heap allocator happens to reuse that freed block. Millions of security vulnerabilities trace back to exactly this pattern: two pointers to the same memory, and nobody tracking who's responsible for freeing it.
+This is a deliberately invalid C example: it reads freed memory and calls `free` twice on the same allocation. Its behavior is undefined. No particular printed text, warning, or crash is guaranteed; an AddressSanitizer build can help diagnose the invalid access. The example illustrates why ownership of a shared allocation must be managed consistently.
 
-Every language answers this differently. C says "you manage it, good luck." Java and Python say "garbage collector handles it — you never free anything." Rust says something new: **"We'll track ownership at compile time. The compiler knows who's responsible, and it won't let you compile code that violates the rules."**
+Languages organize memory management differently: C provides explicit allocation and deallocation; Java and Python provide automatic memory management. Rust uses **ownership rules checked by the compiler** to reject invalid moves in safe code. These checks do not require a tracing garbage collector. Allocation and destruction still take work at runtime, and ownership does not prevent every program failure.
 
-No runtime cost. No garbage collector pauses. No 3am crashes. That's ownership.
+## Let's Watch It Break in Rust
 
-> 🤔 **Think Stop:** Before we see Rust's approach — if you were designing a language from scratch
-> and wanted to prevent double-free bugs without a garbage collector,
-> what information would the compiler need to track? What rule would you enforce?
+Start with something totally natural: create a string, assign it to a second variable, use both. In languages with shared object references, both names can remain usable.
 
-## Let's Write Some Code and Watch It Break
-
-**Thinking:** We want to do something totally natural — create a string, assign it to another variable, and use both. This is something that works in every language we've used before. Let's try it in Rust and see what happens.
+One vocabulary item first: `String::from("hello")` builds a **String** — growable text that lives on the heap. The heap part is what this chapter is about.
 
 ```rust
 fn main() {
@@ -47,9 +48,9 @@ fn main() {
 }
 ```
 
-If you come from Python, JavaScript, or Java, you'd expect this to print "hello" twice. In Rust, it doesn't compile:
+Coming from Python, JavaScript, or Java, you'd expect "hello" twice. In Rust, it doesn't compile:
 
-```
+```text
 error[E0382]: borrow of moved value: `s1`
  --> src/main.rs:4:16
   |
@@ -61,24 +62,17 @@ error[E0382]: borrow of moved value: `s1`
   |                ^^ value borrowed here after move
 ```
 
-The compiler says `s1` was "moved" to `s2`, and now `s1` is dead. We can't use it anymore.
-
-Why? Why would Rust prevent something so basic? To understand, we need to see what a `String` actually looks like in memory.
-
-> 🤔 **Think Stop:** The error says "moved." But we didn't call any move function — we just wrote `let s2 = s1`.
-> Before reading on — if you were designing a language that prevents double-free bugs, and you knew two variables pointed to the same heap memory, what would you do?
+The compiler says `s1` was **moved** into `s2`, and `s1` is now dead. But we didn't call any "move" function — that's a plain assignment. Why would Rust reject something this basic? To see the reason, look at what a `String` actually is in memory.
 
 ## What a String Looks Like in Memory
 
-**Thinking:** To understand why the move happens, we need to see what the compiler is actually dealing with. A `String` isn't just a bunch of characters sitting in a variable. It's a data structure that spans two areas of memory — the stack and the heap. Once we see the layout, the compiler's decision will make sense.
+A `String` has two parts.
 
-A `String` has two parts:
+**The local value**, drawn on the stack in this teaching model: a pointer to the heap data, a length, and a capacity. A common 64-bit representation occupies 24 bytes; exact placement and generated copies are implementation details, not the ownership rule.
 
-**On the stack** (the variable itself): a pointer to heap data, a length, and a capacity — 24 bytes total on a 64-bit system.
+**On the heap**: the actual UTF-8 bytes.
 
-**On the heap** (the actual character data): the UTF-8 bytes.
-
-```
+```text
 Stack                          Heap
 ┌──────────────────┐          ┌───┬───┬───┬───┬───┐
 │ s1               │          │ h │ e │ l │ l │ o │
@@ -88,11 +82,11 @@ Stack                          Heap
 └──────────────────┘
 ```
 
-Now when we write `let s2 = s1`, what should happen? There are three options:
+Now, when we write `let s2 = s1`, what *should* the language do with those two parts? Compare three possible assignment designs for this example.
 
-**Option A: Copy the stack data only.** Now both `s1` and `s2` have pointers to the same heap data:
+**Option A: copy the stack part, share the heap.** Both variables end up pointing at the same bytes:
 
-```
+```text
 Stack                          Heap
 ┌──────────────────┐          ┌───┬───┬───┬───┬───┐
 │ s1               │     ┌──→ │ h │ e │ l │ l │ o │
@@ -108,15 +102,13 @@ Stack                          Heap
 └──────────────────┘
 ```
 
-This is what C does. And it's exactly how you get the double-free bug from our opening example. When `s2` goes out of scope, it frees the heap data. Then `s1` goes out of scope and tries to free it *again*. Heap corruption. Crash. Security vulnerability.
+A C pointer assignment copies the pointer. Leaving that pointer's scope does not free a `malloc` allocation: the opening example fails because it explicitly calls `free` twice on the same allocation. A C++ type that owns a raw pointer also needs appropriate copy/destruction behavior; standard resource-owning types such as `std::string` already define that behavior. Do not confuse pointer aliasing with automatic ownership management.
 
-**Option B: Deep copy everything.** Copy the stack data AND allocate new heap memory with a copy of the bytes. Now each variable owns independent data. This is safe — but expensive. What if the string is 10MB? Every assignment becomes a hidden O(n) operation. This is what Python/Java objects do behind the scenes (with reference counting or GC), and it's exactly the runtime cost Rust wants to avoid.
+**Option B: deep-copy everything.** Copy the stack part AND allocate fresh heap memory holding a copy of the bytes. Safe — but expensive, and *silently* expensive. If the string is 10 MB, an innocent-looking `=` just became a hidden O(n) operation you can't see in the code.
 
-**Option C: Move.** Copy the stack data to `s2`, then **invalidate `s1`**. Now there's only one owner of the heap data. No double free possible. No hidden copies. This is what Rust does.
+**Option C: move.** Transfer the header to `s2`, then **invalidate `s1`**. The heap buffer is not duplicated. One binding owns this allocation, so the two bindings cannot both drop it in safe Rust. The compiler may optimize away the header copy itself:
 
-After the move, the memory picture looks like this:
-
-```
+```text
 Stack                          Heap
 ┌──────────────────┐          ┌───┬───┬───┬───┬───┐
 │ s1: [INVALID]    │          │ h │ e │ l │ l │ o │
@@ -130,85 +122,109 @@ Stack                          Heap
 └──────────────────┘
 ```
 
-One owner. One pointer to the heap. When `s2` goes out of scope, the heap memory is freed exactly once. The C bug from our opening is structurally impossible.
+When `s2` goes out of scope, the heap memory is freed exactly once. This move prevents the duplicate ownership error illustrated above in safe Rust. Unsafe code and foreign interfaces need their own correctness checks.
 
-> **Pattern:** Rust's "restrictions" are all compile-time prevention of memory safety bugs. When you hit a compiler error, your first question should be: "What bug is it preventing?"
+This hands you the most useful habit for the rest of the course: **when Rust rejects your code, ask "what bug is it preventing?" — not "how do I make this compile?"** E0382 identifies a use after a move. The old binding is unavailable even if the allocation remains alive under its new owner; it does not prove that an actual use-after-free would have occurred in every rejected program.
 
 ## The Three Rules
 
-Now that we've seen *why*, here are the rules:
+Now that you've seen *why*, the rules themselves are short:
 
-1. **Every value has exactly one owner** — a variable that "holds" it.
-2. **When the owner goes out of scope, the value is dropped** (memory freed).
-3. **Ownership can be transferred (moved), but then the old owner is invalid.**
+1. **Every value has an owner** — for the local `String` examples here, this is the binding that currently owns it. Owners can also be fields or collections, which later chapters cover.
+2. **When the owner goes out of scope, the value is normally dropped.** For a `String`, dropping releases its heap allocation. Explicit moves, early drops, and advanced ownership patterns need their own trace.
+3. **Ownership can be transferred (moved) — and then the old owner is invalid.**
 
-**Thinking:** Let's verify this with a concrete example. We'll create a String, move it, and then watch the drop happen. If ownership really works this way, we should be able to predict exactly when memory gets freed.
+All three in seven lines:
 
 ```rust
 fn main() {
     let s1 = String::from("hello");  // s1 owns "hello"
-    let s2 = s1;                      // ownership moves to s2; s1 is now invalid
+    let s2 = s1;                     // ownership moves to s2; s1 is invalid
 
-    println!("{s2}");                  // ✅ works — s2 is the owner
-}   // s2 goes out of scope → "hello" is freed. Only once. No double free.
+    println!("{s2}");                // works — s2 is the owner
+}   // s2 goes out of scope → "hello" freed. Once.
 ```
 
-① `String::from("hello")` allocates heap memory and creates the stack metadata. `s1` is the owner.
-② `let s2 = s1` copies the 24 bytes of stack metadata to `s2` and marks `s1` as invalid. The heap data doesn't move — only the "ownership ticket" transfers.
-③ `println!("{s2}")` works because `s2` is the current, valid owner.
-④ At the closing `}`, `s2` goes out of scope. Rust calls `drop` on `s2`'s data, freeing the heap memory. Since `s1` was invalidated, there's no second free.
+```text
+hello
+```
 
-> 🤔 **Think Stop:** `let x = 5; let y = x;` compiles fine — both `x` and `y` are usable afterward.
-> But `let s1 = String::from("hi"); let s2 = s1;` kills `s1`.
-> Same syntax, different behavior. Before reading on — what's different about integers and Strings that would justify different rules?
+Breaking it down:
+
+① `String::from("hello")` allocates heap memory and fills in the stack header. `s1` is the owner (rule 1).
+② `let s2 = s1` transfers the header to `s2` and marks `s1` invalid (rule 3). The heap data doesn't budge — only the responsibility ticket changes hands.
+③ `println!("{s2}")` compiles because `s2` is the current, valid owner.
+④ At the closing `}`, `s2` leaves scope and Rust frees the heap memory (rule 2). `s1` was invalidated back at ②, so there is no second free.
+
+## You Decide When the Drop Happens
+
+For the local `String` below, leaving its scope runs its destructor. This makes scope placement a memory-management tool. Values moved out of a block are owned elsewhere; trace ownership before assuming the closing brace drops them. Two small tools for the demo: `.repeat(n)` builds a new String repeating the original n times, and `.len()` returns a String's length in bytes.
+
+```rust
+fn main() {
+    println!("[1] start");
+    {
+        let big = String::from("x").repeat(10_000_000);  // 10 MB allocated
+        println!("[2] holding {} bytes", big.len());
+    }   // big's owner leaves scope → the 10 MB is freed right here
+    println!("[3] the 10 MB is already gone");
+}
+```
+
+```text
+[1] start
+[2] holding 10000000 bytes
+[3] the 10 MB is already gone
+```
+
+In this Rust example, normal block exit releases the allocation to the allocator. The allocator may retain that memory for reuse, so the process's reported memory need not immediately shrink. When you're holding something big — a parsed file, a decoded image — wrapping it in a block that ends as soon as you've extracted what you need is a legitimate, idiomatic way to bound peak memory.
 
 ## Why Don't Integers Move?
 
-**Thinking:** We just said that `let s2 = s1` moves ownership. But `let y = x` with integers doesn't — both `x` and `y` stay valid. Same syntax, different semantics. This feels inconsistent, so there must be a reason. Let's think about what makes integers different from Strings.
-
-An integer like `5` lives entirely on the stack. It's 4 bytes (or 8). There's no heap pointer, no shared data, nothing that could be double-freed. Copying those 4 bytes is essentially free — it takes a single CPU instruction.
+Here's a wrinkle. This compiles, and both variables stay usable:
 
 ```rust
 fn main() {
     let x = 42;
-    let y = x;     // x is COPIED, not moved
-    println!("{x} {y}");  // ✅ both valid — prints "42 42"
+    let y = x;            // x is copied, not moved
+    println!("{x} {y}");
 }
 ```
 
-Rust formalizes this with the **`Copy` trait**. Types that implement `Copy` are duplicated on assignment instead of moved. The list is short and predictable: integers, floats, booleans, `char`, and tuples/arrays containing only Copy types.
+```text
+42 42
+```
 
-**Why not make everything Copy?** Because copying isn't always cheap. Imagine a `Vec<u8>` containing 10MB of image data. If every assignment silently copied 10MB, performance would be catastrophic. The programmer would have no idea where the bottleneck was — the hidden copies wouldn't show up in the code.
+Same `let b = a;` syntax as the String example, opposite behavior. What's different? Look at what the type *stores*. An `i32` is a 4-byte integer value — no pointer, no heap data, nothing that could be double-freed. The whole "who frees the heap memory?" question doesn't apply. Small integer copies are generally inexpensive; the generated instruction count is an optimization detail. The language-level reason both bindings remain usable is that `i32` implements `Copy`.
 
-**Why not make String implement Copy?** Because a String owns heap data. If both `s1` and `s2` owned copies of the same data, you'd either need two separate heap allocations (expensive, hidden) or shared ownership with runtime bookkeeping (reference counting, garbage collection). Rust chose a third path: single ownership with zero-cost moves.
+Rust formalizes this with the **`Copy` trait**. A type that implements `Copy` is duplicated on assignment instead of moved. The list is short and predictable: integers, floats, `bool`, `char`, and tuples/arrays made only of `Copy` types. Use the type contract: **a `Copy` type is copied; a non-`Copy` value is moved.** Storage location is not the rule. A type may live on the stack without implementing `Copy`, and some references are `Copy` even though they point elsewhere. Those types appear in later chapters.
 
-Here's a concrete way to feel the difference:
+**Quick check:** `let a = true; let b = a;` — is `a` still usable afterward? Work it out from the rule of thumb before running it. (`bool` implements `Copy`, so yes.)
+
+## Why Not Make Everything Copy?
+
+If copying solves the problem for integers, why not deep-copy Strings on assignment too and skip the whole move business? Because copying isn't always cheap — and Rust refuses to hide expensive work behind innocent syntax.
+
+You met `.repeat(n)` and `.len()` in the scope section — here they make the cost difference between a move and a copy impossible to miss.
 
 ```rust
 fn main() {
-    let x: i32 = 42;           // 4 bytes on the stack. Copying = 1 CPU instruction.
-    let y = x;                  // cheap! just copy 4 bytes.
-    println!("{x} {y}");        // ✅ both valid
-
-    let v: Vec<u8> = vec![0; 10_000_000];  // 10MB on the heap
-    // If Vec implemented Copy, `let w = v;` would silently allocate
-    // another 10MB and copy every byte. You wouldn't see this cost
-    // anywhere in the code. That's exactly the hidden expense Rust refuses.
-    let w = v;                  // move, not copy — v is invalidated
-    // println!("{}", v.len()); // ❌ won't compile
-    println!("{}", w.len());    // ✅ 10000000
+    let big = String::from("x").repeat(10_000_000);  // a 10 MB String
+    let moved = big;             // transfers ownership; big is now invalid
+    let copied = moved.clone();  // allocates a fresh 10 MB, copies every byte
+    println!("{} {}", moved.len(), copied.len());
 }
 ```
 
-> **Pattern:** When Rust treats two types differently, ask: "What does this type store, and what would copying it actually cost?" The Copy/Move distinction always comes down to this.
+```text
+10000000 10000000
+```
 
-**Why not just Copy the stack part and share the heap? (What C++ does)**
-
-C++ does this with its default copy behavior — shallow copy of the object, shared underlying data. This is the source of entire *categories* of C++ bugs: dangling pointers, double frees, iterator invalidation. Rust's move semantics are specifically designed to make this impossible. If you want a deep copy in Rust, you call `.clone()` explicitly — the cost is visible in the code.
+For this `String`, a move transfers the small header without duplicating the 10 MB buffer; the compiler may optimize away the header copy itself. **`.clone()`** on this nonempty `String` creates a separate buffer and copies the text. This distinguishes these two operations, but it is not a universal allocation detector: `format!`, `to_owned`, collection growth, and other operations can allocate without `.clone()`, while cloning some other types is cheap.
 
 ## Functions Take Ownership Too
 
-**Thinking:** If `let s2 = s1` moves ownership, what about passing a value to a function? The parameter binding looks a lot like `let param = argument` — so it should follow the same rules. Let's test this and see what the compiler says.
+A function parameter is a binding, just like `let param = argument;`. So passing a value follows the same move rules:
 
 ```rust
 fn greet(name: String) {
@@ -218,19 +234,11 @@ fn greet(name: String) {
 fn main() {
     let user = String::from("Alice");
     greet(user);
-    println!("Goodbye, {user}!");  // ❌ won't compile
+    println!("Goodbye, {user}!");  // ← won't compile
 }
 ```
 
-① `String::from("Alice")` creates a heap-allocated string. `user` is the owner.
-② `greet(user)` passes `user` to the function. This is a move — the `name` parameter now owns the String. `user` is invalidated.
-③ Inside `greet`, `name` is used to print. This works fine.
-④ When `greet` returns, `name` goes out of scope and the String is dropped (freed).
-⑤ Back in `main`, we try to use `user` — but it was already moved into `greet`. The compiler rejects this.
-
-The compiler error:
-
-```
+```text
 error[E0382]: borrow of moved value: `user`
  --> src/main.rs:8:28
   |
@@ -242,143 +250,166 @@ error[E0382]: borrow of moved value: `user`
   |                          ^^^^ value borrowed here after move
 ```
 
-**Thinking:** Okay, so after calling `greet(user)`, we can't use `user` anymore. That's inconvenient. What if we need the string back? One workaround: have the function return it.
+Trace what happened:
+
+① `user` owns the String.
+② `greet(user)` moves ownership into the parameter `name`. `user` is invalid from this line on.
+③ Inside `greet`, `name` is the owner; printing works.
+④ When `greet` returns, `name` goes out of scope and the String is dropped — freed, gone.
+⑤ Back in `main`, the last line tries to use `user`, invalidated at ②. Rejected.
+
+Note what ④ means: the String wasn't just inaccessible after the call — it was *destroyed* when the function returned. If `main` still needs the value, one workaround is to pass ownership back out. Returning a value moves it to the caller — the existing text buffer changes owner without being duplicated:
 
 ```rust
 fn greet(name: String) -> String {
     println!("Hello, {name}!");
-    name  // return ownership back to the caller
+    name  // move ownership back to the caller
 }
 
 fn main() {
     let user = String::from("Alice");
-    let user = greet(user);            // move in, move back out
-    println!("Goodbye, {user}!");      // ✅ works now
+    let user = greet(user);        // move in, move back out
+    println!("Goodbye, {user}!");
 }
 ```
 
-This works, but it's awkward. Now imagine a function that takes three parameters:
+```text
+Hello, Alice!
+Goodbye, Alice!
+```
+
+It works. But scale it up and the pain is obvious:
 
 ```rust
-fn process(a: String, b: String, c: String) -> (String, String, String) {
-    println!("{a} {b} {c}");
-    (a, b, c)  // return all three back — yikes
+fn shout_all(a: String, b: String, c: String) -> (String, String, String) {
+    println!("{a}! {b}! {c}!");
+    (a, b, c)  // hand all three back
 }
 
 fn main() {
-    let a = String::from("one");
-    let b = String::from("two");
-    let c = String::from("three");
-    let (a, b, c) = process(a, b, c);
-    // now we can use a, b, c again... but this is painful
+    let (a, b, c) = shout_all(
+        String::from("one"),
+        String::from("two"),
+        String::from("three"),
+    );
+    println!("still here: {a} {b} {c}");
 }
 ```
 
-You'd have to shuttle every value in and out of every function call. The code becomes a logistics nightmare. This is exactly the problem that **borrowing** solves — you'll see in [[04-borrowing-and-references]] how `&` lets a function *use* a value without *taking* it.
+```text
+one! two! three!
+still here: one two three
+```
 
-> **Pattern:** When you find yourself writing functions that return their arguments just to give ownership back, that's a sign you should be borrowing instead of moving. Borrowing lets you *use* a value without *taking* it.
+Every function shuttles every value in and back out like a baggage carousel. This is exactly the problem **borrowing** solves — in [[chapters/04-borrowing-and-references]] you'll see how `&` lets a function *use* a value without *taking* it, and most of this ceremony disappears.
 
-## Real-World Scenario: Reasoning About Ownership
+## Engineering Decisions: Move, Clone, or Hand It Back?
 
-**Thinking:** Let's see how ownership thinking plays out in a slightly more realistic scenario. Say we're building a user registry. We need to create a user, format a welcome message, and log the creation. How do we decide which function should own what?
+Until borrowing arrives next chapter, you have three tools — move, `.clone()`, and return-it-back — and choosing between them is a design decision, not a fight with the compiler. Here's a scenario you'll actually meet: a signup flow where the username has two destinations.
 
 ```rust
-fn format_welcome(username: &str) -> String {
-    format!("Welcome, {username}! Your account is ready.")
-}
+fn store_user(username: String) {
+    // stand-in for a real database insert
+    println!("[db] inserted user: {username}");
+}   // username dropped here — the database was its last stop
 
-fn log_creation(username: &str) {
-    println!("[LOG] Created user: {username}");
-}
-
-fn create_user(username: String) {
-    let welcome = format_welcome(&username);
-    log_creation(&username);
-    println!("{welcome}");
-    // username is dropped here — we're done with it
-}
+fn send_welcome_email(username: String) {
+    println!("[email] to {username}: your account is ready");
+}   // this copy dropped here
 
 fn main() {
-    let name = String::from("Alice");
-    create_user(name);
-    // name was moved into create_user — we can't use it here
-    // that's fine — create_user is the logical "end of the line" for this data
+    let name = String::from("alice");
+
+    send_welcome_email(name.clone()); // name is needed again below → give a clone
+    store_user(name);                 // last use → move it, clone nothing
+
+    println!("[app] signup finished");
 }
 ```
 
-**Thinking through the design decisions:**
-
-- `create_user` takes `username: String` (takes ownership) because it's the final consumer — after this function, we don't need the username anymore. Taking ownership makes this explicit.
-- `format_welcome` and `log_creation` take `&str` (borrowing) because they just *read* the username — they don't need to own it or keep it around. (We'll cover borrowing fully in [[04-borrowing-and-references]], but the intuition is: `&` means "I'm just looking, not taking.")
-- `welcome` is a new `String` created by `format!` — `format_welcome` owns it, then returns it to `create_user`.
-
-The general rule: **functions that consume or store data should take ownership. Functions that only read data should borrow.**
-
-Let's trace the ownership flow through this program:
-
-```
-main:
-  name (String) ──── owned by main
-       │
-       └──→ create_user(name)  ──── ownership transferred to create_user
-                  │
-                  ├── &username → format_welcome()  ──── borrowed (read-only)
-                  ├── &username → log_creation()     ──── borrowed (read-only)
-                  │
-                  └── } ──── username dropped here, heap memory freed
+```text
+[email] to alice: your account is ready
+[db] inserted user: alice
+[app] signup finished
 ```
 
-This is how you should mentally trace any Rust program. Follow the ownership: who creates it, who takes it, who borrows it, who drops it.
+The ownership flow, traced:
 
-> 🤔 **Think Stop:** In the code above, what if `main` needed to use `name` after calling `create_user`?
-> You can't — it was moved. Think of at least two different approaches to solve this.
-> Which one would you pick for a `name` that's used in three different function calls?
-> (Hint: one approach costs nothing at runtime. The other allocates new memory.)
+```text
+main
+  name ── owned by main
+   ├─ name.clone() ──→ send_welcome_email   (owns the clone; drops it on return)
+   └─ name ─────────→ store_user            (owns the original; drops it on return)
+```
+
+The reasoning: `store_user` is the **last consumer** of the name, so it takes the original by move, without duplicating its text. `send_welcome_email` runs while `name` is still needed later, so it gets an explicit `.clone()` — one visible allocation, chosen on purpose, with a comment saying why. That's the pattern in one sentence: **the last user takes the value; earlier users get a deliberate clone** (until Chapter 4 gives you borrowing for the read-only cases).
+
+When to use which:
+
+| You want to… | Reach for | When NOT to use it |
+|---|---|---|
+| hand the value to its final destination | a move | the caller still needs the value afterward |
+| give two places their own independent copy | `.clone()` | the second place only *reads* — that's borrowing's job (Ch 04); borrowing may avoid an unnecessary text copy |
+| let a function use the value and keep it yourself | return ownership back | more than 1-2 values — the carousel gets absurd; wait for `&` in Ch 04 |
+
+And from the function author's side — should your function take `String` by value?
+
+| Your function… | Take ownership? | Why |
+|---|---|---|
+| keeps the value after returning (stores it, sends it onward) | Often | owned storage needs an owned value; accepting a move can avoid copying borrowed input |
+| is the last step in the value's life | Yes | the caller loses it — and that's the point |
+| only reads or formats the value | No | don't force every caller to clone just so you can look; use `&` once you have Ch 04 |
+
+**Quick check:** swap the two calls in `main` — `store_user(name)` first, then `send_welcome_email(name.clone())`. Predict the compiler error before you run it. (Hint: after the move on the first line, what does `.clone()` have left to clone?)
 
 ## Common Mistakes and Coding Traps
 
-### Conceptual Misconceptions
+Conceptual misconceptions:
 
-❌ **Mistake:** "Move means the data is physically relocated in memory."
-✅ **Reality:** The heap data stays put. Only the 24 bytes of stack metadata are copied, and the old variable is invalidated. Nothing actually moves in memory — "move" is about ownership transfer, not memory transfer.
+- **"A move always copies the same number of bytes."** — No. For the `String` examples it transfers the header without duplicating the heap buffer; other types and compiler optimizations differ. Track ownership first.
+- **"Just `.clone()` everything until the errors stop."** — A nonempty `String` clone duplicates its text; other types have different clone costs. Ask who needs ownership, then choose a move, a justified clone, or borrowing (Ch 04).
+- **"Ownership is Rust's word for reference counting."** — No. Ownership rules are checked statically; `Rc<T>` is a later, separate mechanism with runtime reference counts. Destruction and allocation still have runtime work.
+- **"Returning an owned `String` must copy its text."** — Returning transfers ownership of that buffer; it does not require a duplicate text allocation.
+- **"The String in this scope waits for a garbage collector."** — In these examples, its owner leaving scope drops it. Later topics include explicit early drop, shared ownership, and intentional leaks; do not generalize beyond the shown ownership path.
 
-❌ **Mistake:** "I should `.clone()` everything to avoid move errors."
-✅ **Reality:** Clone works but it's the wrong instinct. It means "I want two independent copies of this data, and I'll pay for the heap allocation." Reach for borrowing (`&`) first — clone only when you genuinely need two separate copies.
+Coding traps:
 
-❌ **Mistake:** "Ownership is like reference counting."
-✅ **Reality:** Reference counting (`Rc<T>`) is a *separate* mechanism for shared ownership — it has runtime overhead. Plain ownership is always exactly one owner, enforced at compile time with zero runtime cost. They solve different problems.
+| What you wrote | What you'll see | How to get out |
+|---|---|---|
+| Used a variable after passing it to a function | `error[E0382]: borrow of moved value` | Reorder so the move is the last use, hand ownership back, or borrow (Ch 04) |
+| `.clone()` inside a hot loop to silence E0382 | Compiles; repeated nonempty String copies may add allocation and CPU costs | Hoist the clone out of the loop, or restructure so the loop doesn't need ownership |
+| `.clone()` at every call site "to be safe" | Works in the demo; allocation-heavy in production | Clone only when two owners are genuinely needed; default to moving |
+| Assumed `let s2 = s1;` copies the String | Baffling "moved value" errors three lines later | Check the type: `String` moves; types implementing `Copy` copy |
 
-❌ **Mistake:** "The borrow checker is an annoyance I have to work around."
-✅ **Reality:** The borrow checker is catching real bugs. Every time it stops your code from compiling, there's a concrete memory safety violation it's preventing. Learn to read its errors as "here's the bug you were about to write."
+## Quick Reference
 
-### Coding Traps
+What `let b = a;` does, by type — for review:
 
-| Trap | Symptom | Fix |
-|------|---------|-----|
-| Using a variable after passing it to a function | `error[E0382]: borrow of moved value` | Take a reference (`&`) instead, or restructure ownership |
-| Cloning inside a loop to "fix" move errors | Code compiles but runs O(n²) or eats memory | Move the value out of the loop, or borrow it inside the loop |
-| Trying to return a reference to a local variable | `error[E0106]: missing lifetime specifier` | Return an owned value (`String` instead of `&str`) or restructure |
-| Assuming `let s2 = s1` copies the String | Confusion when `s1` becomes unusable | Remember: heap types move, stack types copy. Use `.clone()` for explicit copies |
-| Calling `.clone()` on a `&str` expecting a `&str` back | Type mismatch — `.clone()` on `&str` gives `String` | Use `.to_string()` or `.to_owned()` when you want the conversion to be explicit |
-
-## Pattern Summary
-
-1. **"What bug is it preventing?"** — When the compiler rejects your code, don't ask "how do I make this compile?" First ask "what memory bug would this cause if it compiled?"
-2. **"What does this type store?"** — Copy vs. Move comes down to: is it cheap stack data, or does it own heap resources? Check the type, and the behavior is predictable.
-3. **"Who needs this data last?"** — The function that uses the data last should own it. Everyone else should borrow. This is the core ownership design question.
-4. **"Is the cost visible?"** — Rust wants every expensive operation to be visible in the code. Moves are free (just pointer copies). Clones are expensive (heap allocation). If you don't see `.clone()`, no deep copy is happening.
+| Type of `a` | What happens | `a` afterwards | Cost |
+|---|---|---|---|
+| `i32`, `f64`, `bool`, `char` | copy | still valid | generally cheap; instruction count varies |
+| `String` | move | invalid | transfers its header; no text duplication |
+| `String` via `a.clone()` | deep copy | still valid | for nonempty text: new buffer + byte copy |
 
 ## Key Takeaways
 
-1. Every value in Rust has exactly one owner; when the owner goes out of scope, the value is freed.
-2. Assignment of heap-owning types is a **move** — the source variable becomes invalid.
-3. Stack-only types implementing the `Copy` trait are duplicated on assignment instead of moved.
-4. Passing a value to a function transfers ownership — just like `let param = arg`.
-5. Rust's move semantics prevent double-free, use-after-free, and hidden deep copies — at compile time, with zero runtime cost.
-6. When the compiler blocks your code, it's preventing a specific memory bug. Read the error to understand which one.
+1. Trace who owns a value; the local owned `String` is normally dropped when its owner leaves scope.
+2. Moving a `String` transfers ownership of its existing allocation and makes the old binding unusable.
+3. Integers, floats, `bool`, and `char` implement `Copy`; the trait, not storage location, determines copying.
+4. Passing a non-`Copy` value by value moves ownership in. In our `greet` example it is dropped on return unless handed back; other functions may store it or move it onward.
+5. A nonempty `String` clone copies its text; other operations can allocate too, and clone costs depend on type.
+6. Design rule of thumb: the last user of a value takes it by move; earlier users get a deliberate, visible clone (or, from Chapter 4, a borrow).
+7. E0382 means a moved binding was reused; trace the move and decide whether to return, borrow, or explicitly copy the value.
 
 ## What's Next
 
-- Ready for: [[04-borrowing-and-references]] — how to use values without taking ownership (this solves the awkward "return everything back" pattern)
-- Related: [[02-functions-and-control-flow]] — understanding scope is key to understanding when values are dropped
-- Deep dive: [[09-smart-pointers]] — `Box`, `Rc`, and `Arc` for when single ownership isn't enough
+- **Ready for:** [[chapters/04-borrowing-and-references]] — use a value without taking it; this deletes most of the clones and all of the hand-it-back ceremony from this chapter
+- **Related:** [[chapters/02-functions-and-control-flow]] — scope boundaries are where drops happen; revisit it if the ①-④ traces feel shaky
+- **Practice:** Lab 02: Ownership in Practice — say "generate lab" when ready
+
+## Sources and Checks
+
+- [The Rust Book, Ownership](https://doc.rust-lang.org/book/ch04-01-what-is-ownership.html): moves, copying, and automatic dropping.
+- [Rust standard library, String representation](https://doc.rust-lang.org/std/string/struct.String.html#representation): pointer, length, capacity, and buffer ownership.
+- [GNU C Library, Freeing Memory Allocated with malloc](https://sourceware.org/glibc/manual/2.44/html_node/Freeing-after-Malloc.html): explicit deallocation.
+- Diagnostic text is illustrative and may vary by compiler version; the C opening intentionally has no promised runtime output.

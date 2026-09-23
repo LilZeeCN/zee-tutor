@@ -4,9 +4,7 @@ Explicit mapping of what factual knowledge, conceptual understanding, and practi
 
 ## Evidence Foundation
 
-- **Wiggins & McTighe (2005)** — KUD (Know/Understand/Do) is the canonical unit-level planning architecture. Clarity about what students should know, understand, and be able to do is the foundation of aligned instruction.
-- **Anderson & Krathwohl (2001)** — Revised Bloom's taxonomy: Know maps to remembering (factual recall), Understand maps to understanding and applying (conceptual transfer). These are different cognitive operations requiring different assessment approaches.
-- **Black & Wiliam (1998)** — Formative assessment operates on the gap between current and desired performance. That gap can only be identified if the desired performance is clearly specified — which KUD does at the chapter level.
+Wiggins & McTighe (2005) KUD unit-level planning; Anderson & Krathwohl (2001) revised Bloom's taxonomy (Know → remembering, Understand → conceptual understanding, Do → applying and creating); Black & Wiliam (1998) formative assessment on clearly specified targets.
 
 ## What KUD Mapping Does
 
@@ -16,28 +14,12 @@ For each chapter in the syllabus, KUD mapping makes explicit three types of lear
 - **Understand** — Transferable insights. Ideas the learner can apply to novel situations.
 - **Do** — Observable skills. Things the learner can produce, perform, or demonstrate.
 
-This mapping feeds into quiz design (each quiz must cover all three types) and the assessment alignment table (see `refs/backwards-design.md`).
+This mapping feeds into quiz design (each quiz must cover all three types) and the chapter-level assessment alignment table (see `refs/backwards-design.md`).
 
-## KUD Format Per Chapter
+## Format and Quantities
 
-Added to each chapter entry in `syllabus.md`:
+The per-chapter template lives in the Chapter Roadmap section of `refs/syllabus-format.md`. Suggested quantities for a standard chapter (adapt for a narrow topic; include at least one specific target of each type):
 
-```markdown
-### Ch 01: {Title}
-**Description:** One-line description.
-**Key concepts:** {concept budget — existing field}
-**Know:**
-- {specific, testable fact 1}
-- {specific, testable fact 2}
-- {specific, testable fact 3}
-**Understand:**
-- {transferable insight 1 — what the learner carries to new situations}
-**Do:**
-- {observable skill 1 — what the learner can produce or demonstrate}
-- {observable skill 2}
-```
-
-**Target quantities:**
 - Know: 3–6 items per chapter
 - Understand: 1–2 items per chapter
 - Do: 2–4 items per chapter
@@ -80,33 +62,10 @@ Each quiz (5 questions) must cover all three KUD types:
 
 The `**Concepts tested:**` field in each quiz question (see `refs/quiz-format.md`) should tag which KUD type the question addresses. This ensures balanced assessment coverage.
 
-## Goal-Type Adaptation
-
-### `exam` — Exam Preparation
-- **Know items emphasized:** definitions, edge cases, facts that appear on exams.
-- Understand items focus on what typically gets tested in exam format.
-- Do items are traceable — the learner should be able to execute them mentally under time pressure.
-
-### `understanding` — Deep Understanding
-- **Understand items emphasized:** transferable insights, mental models, the "why."
-- Know items are the minimum facts needed to support understanding.
-- Do items are demonstrations of understanding — applying the insight to novel situations.
-
-### `engineering` — Practical Engineering
-- **Do items emphasized:** production skills, real-world patterns, debugging strategies.
-- Know items are practical facts needed for engineering decisions.
-- Understand items are the design principles behind the skills.
-
-### `balanced` — Mixed
-- Even distribution across Know, Understand, and Do.
-- No strong bias in any direction.
-
 ## Integration with Assessment Alignment
 
-The KUD mapping directly feeds the Assessment Alignment table in `refs/backwards-design.md`:
+KUD items guide the chapter-level Assessment Alignment table in `syllabus.md` (see `refs/backwards-design.md`): Know items are typically evidenced by quiz questions, Understand items by quiz or interleaved-review transfer questions, Do items by labs and project milestones.
 
-- Every **Know** item must be assessed by at least one quiz question (factual recall).
-- Every **Understand** item must be assessed by at least one question or lab task requiring transfer.
-- Every **Do** item must be assessed by at least one code-write question, lab task, or project milestone.
+Coverage is checked at the **concept** level — every concept in a chapter's budget needs at least one planned assessment in the alignment table. There is no requirement that every individual KUD item receive its own quiz question: a quiz has 5 questions and must include at least 1 Know, 1 Understand, and 1 Do item (see Integration with Quiz Design above).
 
-If a KUD item has no assessment, it must be added or the item must be removed from the syllabus.
+Goal-type emphasis (which KUD type to weight for exam / understanding / engineering / balanced): see the goal-type table in `SKILL.md` (single authority).

@@ -2,25 +2,21 @@
 
 Low-stakes retrieval practice between chapters — lighter than a full quiz, focused on mixing concepts from multiple chapters.
 
-## Evidence Foundation
-
-- **Rohrer & Taylor (2007)** — Mixed practice improves discrimination between concepts. Learners who practiced with shuffled problems outperformed those who practiced blocked problems on delayed tests.
-- **Rohrer et al. (2015)** — 25% improvement on delayed tests from interleaved practice. The effect is robust across ability levels.
-- **Bjork & Bjork (2011)** — Interleaving is a "desirable difficulty" — it feels harder during practice but produces stronger, more flexible memory traces.
+**Basis:** Interleaving can help learners distinguish which method applies, with benefits depending on subject and task (Rohrer & Taylor 2007; Rohrer et al. 2015). Use it when there are meaningful concepts to discriminate; difficulty alone does not prove effectiveness.
 
 ## What Interleaved Reviews Are
 
-Interleaved reviews are **short practice sessions** (not formal quizzes) that mix retrieval exercises from 2–4 recently studied chapters. They are:
+Interleaved reviews are **short practice sessions** (not formal quizzes) that mix retrieval exercises from 2–3 recently studied chapters. They are:
 
 - **Low-stakes:** No scoring, no impact on `progress.md` mastery tracking.
-- **Retrieval-based:** All exercises require the learner to recall from memory, not look at chapters.
+- **Retrieval-based:** Every exercise asks the learner to recall from memory; tell the learner the session works best with the chapters closed.
 - **Discrimination-focused:** At least 1 exercise requires choosing between similar concepts from different chapters.
-- **Short:** 8–12 minutes, 6–8 exercises.
+- **Short:** 6–8 exercises, sized to fit a brief session.
 
 ## When to Generate
 
-1. After every 3–4 chapters (configured in `syllabus.md` Practice Schedule).
-2. When the spaced repetition algorithm (see `refs/spaced-repetition.md`) schedules reviews for concepts from 2+ chapters at the same time.
+1. Every 2–3 chapters (configured in `syllabus.md` Practice Schedule).
+2. When review dates for 2+ chapters fall due at the same time (per `refs/spaced-repetition.md`).
 3. On learner request.
 
 ## File Format
@@ -70,10 +66,10 @@ Save to `notes/review-interleaved-{NN}.md`.
 1. **6–8 exercises** per review session.
 2. At least **2 different exercise types** must be used.
 3. At least **1 discrimination exercise** — this is the core value of interleaving.
-4. At least **2 source chapters** represented.
-5. **No exercise should require looking at a chapter.** All are retrieval-based.
-6. **No scoring.** The tutor reviews answers in chat (CLARIFY mode) and discusses what was remembered and what was missed.
-7. After the review, update concept-level review status in `progress.md` if the learner demonstrates clear mastery or clear weakness on specific concepts.
+4. **2–3 source chapters** represented (at least 2).
+5. **All exercises are retrieval-based** — answerable from memory, no exercise should depend on having the chapter open.
+6. **No scoring.** The tutor reviews answers in chat and discusses what was remembered and what was missed.
+7. Results are **not** written to `progress.md` by default. If a clear strength or weakness emerges, tell the learner and offer to record it; write to `progress.md` only when the learner agrees (consistent with SKILL.md's file-write rules for chat).
 
 ## How to Run
 
@@ -81,7 +77,7 @@ Save to `notes/review-interleaved-{NN}.md`.
 2. The learner writes or says their answers.
 3. The tutor discusses each answer — what was correct, what was missed, what was partially remembered.
 4. Use CLARIFY mode persona: patient, focused on resolving gaps, willing to stay with a concept until it lands.
-5. Do not generate a formal score. Note patterns ("you remembered Chapter 01 well but struggled with Chapter 03 concepts") and update `progress.md` only if the pattern is clear enough to change review schedules.
+5. Do not generate a formal score. Note patterns in chat ("you remembered Chapter 01 well but struggled with Chapter 03 concepts") and offer to record a clear pattern in `progress.md`; write only if the learner agrees.
 
 ## Syllabus Integration
 
@@ -98,17 +94,4 @@ Add to the Practice Schedule in `syllabus.md`:
 
 ## Goal-Type Adaptation
 
-### `exam`
-- More discrimination exercises (test concept identification under pressure).
-- Include time-boxed exercises.
-
-### `understanding`
-- More free-recall exercises (test depth of understanding).
-- Discuss connections between concepts from different chapters.
-
-### `engineering`
-- More error-correction exercises (test debugging skills).
-- Use realistic code scenarios that cross chapter boundaries.
-
-### `balanced`
-- Mix all exercise types.
+Adapt exercise-type emphasis to the course goal per the goal-type table in `SKILL.md` (exam → more discrimination; understanding → more free-recall; engineering → more error-correction with realistic cross-chapter code; balanced → mix).

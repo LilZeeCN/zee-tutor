@@ -1,112 +1,107 @@
 # Quiz Format Specification
 
-Quizzes are stored as markdown notes in `notes/quiz-{chapter-number}-{topic}.md`. They serve as both test instrument and learning record.
+Quizzes are both assessment instruments and learning records. File names are owned by `index-format.md`; review scheduling is owned by `spaced-repetition.md`. Validate questions and answer keys using `content-evidence.md`.
 
-## File Structure
+## Format
 
 ```markdown
-# Quiz: {Chapter Title}
+# Quiz: {chapter title}
 - Chapter: [[chapters/01-topic]]
 - Date generated: YYYY-MM-DD
-- Date taken: YYYY-MM-DD (or "not taken")
-- Score: 4/5 (or "pending")
+- Date taken: not taken
+- Status: not started
+- Score: pending
+- Conditions: not recorded
 
-## Q1: {Short question title}
-**Type:** concept | code-read | code-write | debug | compare | discrimination
-**Concepts tested:** {1-2 specific concepts from syllabus Key Concepts} (KUD: {Know|Understand|Do})
-**Question:** {The question, complete and unambiguous}
+> Answer in chat before reading this file's answer key.
 
-**Learner confidence:** High | Medium | Low (recorded before answering)
-**Expected answer:** {Hidden until quiz is taken — the correct answer}
-
-**Learner answer:** {Recorded verbatim after the learner answers}
-
-**Judgment:** ✅ correct | ⚠️ partial | ❌ incorrect
-**Note:** {Task-level feedback: what was right/wrong}
-**Process note:** {For ⚠️/❌: what strategy went wrong and what to review. Blank for ✅.}
+## Q1: {title}
+**Type:** concept | code-read | code-write | debug | compare | discrimination | application | proof | analysis
+**Concepts tested:** {1–2 concepts matching the syllabus} (KUD: Know|Understand|Do)
+**Transfer:** yes | no
+**Question:** {complete prompt with inputs and assumptions}
+**Expected answer:** {solution and essential grading criteria; allow equivalent correct approaches}
+**Learner confidence:** not provided
+**Learner answer:** pending
+**Assistance:** none | {hints, open-book access, or other assistance actually used}
+**Judgment:** pending
+**Note:**
+**Process note:**
 
 ---
-## Q2: ...
+## Q2: {title}
 ```
 
-## Question Design Rules
-1. 5 questions per quiz. Mix at least 3 different types.
-2. At least 1 question must require the learner to write or trace code.
-3. At least 1 question must test a misconception from the chapter's "Common Mistakes" section.
-4. Questions test understanding, not memorization. "What does X do?" is weak. "What happens if you do X in situation Y, and why?" is strong.
-5. Order: concept → application → edge case → synthesis.
-6. Every question must list 1-2 specific concepts tested, matching the chapter's Key Concepts from `syllabus.md`. These map to the concept-level spaced repetition schedule in `refs/spaced-repetition.md`.
-7. Each quiz must test at least 1 Know item (factual recall), at least 1 Understand item (application or transfer), and at least 1 Do item (skill demonstration). See `refs/kud-mapping.md`.
+There are five questions, numbered Q1–Q5. Translate learner-facing fields using the fixed anchors below; values such as KUD tags and file names stay stable. The answer key is visible in a local file. Do not promise hidden answers.
 
-## Re-Quiz Rules
+| English field | 中文固定译名 |
+|---|---|
+| Chapter | 章节 |
+| Date generated | 生成日期 |
+| Date taken | 作答日期 |
+| Status | 状态 |
+| Score | 分数 |
+| Conditions | 作答条件 |
+| Re-quiz of | 重测来源 |
+| Type | 题型 |
+| Concepts tested | 考查概念 |
+| Transfer | 迁移题 |
+| Question | 题目 |
+| Expected answer | 参考答案 |
+| Learner confidence | 作答信心 |
+| Learner answer | 学习者回答 |
+| Assistance | 提示与帮助 |
+| Judgment | 判定 |
+| Note | 反馈 |
+| Process note | 思路反馈 |
+| Confidence Calibration (H2) | 信心校准 |
 
-When re-quizzing a chapter (the learner is reviewing for spaced repetition or after a weak score):
+For other languages retain these English field labels so machine checks remain available; translate the content. Required field omissions produce errors rather than silent loss of checks.
 
-1. **Do not reuse questions.** Generate a new quiz file: `notes/quiz-{NN}-{topic}-requiz-{M}.md`.
-2. **Focus on weak concepts.** Check `progress.md` → `Concepts to Review` for that chapter. At least 2 of 5 questions must target concepts the learner previously scored ⚠️ or ❌ on.
-3. **Difficulty escalation.** If the previous score was ≤3/5, the re-quiz should be the same difficulty. If the previous score was 4/5, the re-quiz may include harder application questions.
-4. **Mark the file as re-quiz** in the header:
-   ```markdown
-   # Quiz: {Chapter Title} (Re-quiz {N})
-   - Chapter: [[chapters/03-topic]]
-   - Re-quiz of: [[notes/quiz-03-topic]]
-   - Date generated: YYYY-MM-DD
-   - Date taken: not taken
-   - Score: pending
-   ```
-5. **After re-quiz completion**, update `progress.md` per the spaced repetition algorithm in `refs/progress-format.md`.
+## Design and Scoring
 
-## Diagnostic Quiz (Course Initialization)
+- Use five questions covering at least one Know, Understand, and Do item; usually mix three task types.
+- For programming, include code writing or tracing. For non-code subjects, replace that with an observable application: a calculation, proof, interpretation, argument, sentence, or analysis. Do not inject programming into an unrelated subject.
+- Include a realistic misconception check. Order from foundations to application and transfer; do not test unexplained prerequisites.
+- A novel transfer question uses a new situation requiring the target principle, not a wording-only variation of a worked answer. Mark it explicitly.
+- ✅ means substantively correct under the question's assumptions; ⚠️ means a specific essential element is wrong/missing; ❌ means incorrect or explicitly submitted blank.
+- Score = number of ✅ judgments out of 5. Do not demand the answer key's exact wording, penalize a valid alternative, or infer missing understanding from hesitation alone. Explain the specific missing criterion for ⚠️.
+- Partial/incorrect items identify concepts to review. Assisted correct answers keep their honest correctness judgment and assistance record but cannot establish independent mastery.
+- If the key is wrong or a prompt is ambiguous, record the defect and offer a replacement item/attempt; preserve historical answers.
 
-During course initialization, the tutor may offer a **diagnostic quiz** (3-5 questions) to validate the learner's claimed prior knowledge level. This is optional — use it when:
-- The learner claims intermediate/advanced knowledge but the subject has well-defined prerequisites.
-- The tutor is unsure where to start the learner.
+## Run, Save, Resume
 
-Diagnostic quiz rules:
-- 3-5 questions covering the first 2-3 chapters' core concepts.
-- If the learner scores ≥4/5, skip those chapters and start from the first chapter whose concepts they don't know.
-- If the learner scores ≤2/5, start from Ch 01.
-- Save to `notes/diagnostic.md`. Do not count toward `progress.md` quiz scores.
-- Append to `log.md`: `- YYYY-MM-DD — Diagnostic quiz: {score}/5 — starting at Ch {N}`.
+Show each question before inviting the answer and optional confidence rating in the same turn. Confidence is optional; never block progress to obtain it. Save each answer verbatim before asking the next question.
 
-## Interleaved Quiz Format
+During an attempt set Status to `in progress` / `进行中`, keep Date taken as `not taken` / `未完成`, and Score as `pending` / `待定`. Do not schedule an unfinished quiz. On resume use the first unanswered question, preserving existing responses. A request to stop/pause is not submission.
 
-Interleaved quizzes mix questions from 2-3 recently completed chapters. See `refs/quiz-enhancement.md` for the full design rules.
+On explicit submission, record the completion date, Status `completed` / `已完成`, all five judgments, the computed score, and conditions (`independent` / `独立作答`, or a description of assistance). Explicitly skipped questions may be graded blank; unasked questions require the learner's explicit choice to submit them blank. Never invent an answer.
 
-File naming: `notes/quiz-interleaved-{NN}.md`
+After grading, add a Confidence Calibration section, update progress/index, append the event with the note path, and lint. A requested quiz/review authorizes these records.
 
-```markdown
-# Interleaved Quiz {NN}
-- Source chapters: [[chapters/01-topic]], [[chapters/03-topic]], [[chapters/05-topic]]
-- Date generated: YYYY-MM-DD
-- Date taken: YYYY-MM-DD (or "not taken")
-- Score: pending
+## Re-Quizzes
 
-{Questions follow the same format as single-chapter quizzes, with an additional **Source chapter:** field.}
-```
+Create `notes/quiz-NN-slug-requiz-NN.md`, with a `Re-quiz of` link to the initial assessment. Never reuse completed files or overwrite responses.
 
-Interleaved quizzes are generated every 3-4 chapters (configured in `syllabus.md`). They are formative — scores do not count toward chapter mastery but do update concept-level review schedules.
+Use five fresh questions. If weak concepts exist, at least two questions should target them. If none exist, sample core concepts and transfer. Include at least one new transfer question. Keep difficulty comparable after a low score; offer scaffolding as separate practice if needed. Evaluate delayed mastery by `spaced-repetition.md`, not one full score.
+
+## Diagnostics
+
+Optional 3–5 questions covering prerequisite concepts. Record the actual denominator: a three-question diagnostic scores x/3, not x/5. Interpret coverage and errors as well as the correct fraction: ≥80% supports considering placement ahead; ≤40% suggests foundational review; intermediate results need targeted checking. A small diagnostic cannot certify untested chapters.
+
+Save `notes/diagnostic-NN.md`. Keep the Q headings, prompts, actual answers, judgments, date, and score; KUD balance is optional for this placement check. Record the placement decision and demonstrated prerequisites. Index the note and append a diagnostic event with `event: diagnostic`, `score`, `total`, `start_chapter`, and `note` per `index-format.md`. It must not update chapter quiz scores, mastery, or review dates.
 
 ## Confidence Calibration
 
-Before answering each question, the learner predicts their confidence (High/Medium/Low). After quiz completion, produce a calibration report:
+This is qualitative feedback from a small sample, not a validated psychological diagnosis. Compare the learner's optional confidence with observed performance; do not claim the act of rating necessarily improves accuracy.
 
-```markdown
-## Confidence Calibration
-| Q | Topic | Predicted | Actual | Match? |
-|---|-------|-----------|--------|--------|
-| 1 | {concept} | High | ✅ | ✅ calibrated |
-| 2 | {concept} | High | ❌ | ⚠️ overconfident |
-| 3 | {concept} | Low | ✅ | ⚠️ underconfident |
-```
+| Observation | Feedback |
+|---|---|
+| High + partial/incorrect on multiple questions | Possible overconfidence on these targets; suggest retrieval checks |
+| Low + correct on multiple questions | Possible underconfidence; confirm with a fresh independent application |
+| Medium ratings throughout | Insufficient evidence for a calibration pattern |
+| Missing ratings or only one mismatch | Insufficient evidence; report what was observed |
 
-Patterns to flag:
-- Consistent overconfidence (High + incorrect on 2+ questions): illusion of competence. See `refs/quiz-enhancement.md`.
-- Consistent underconfidence (Low + correct on 2+ questions): learner may know more than they think.
+Use a compact table of question, confidence, result, and interpretation. Missing ratings remain “not provided”; they are not wrong answers. With no ratings, the report can simply state that calibration was not assessed. Update progress with an observation, not a personality label.
 
-Record calibration patterns in `progress.md` under `## Confidence Calibration`.
-
-## After Quiz Completion
-1. Record all learner answers, judgments, confidence predictions, and calibration report in the quiz file.
-2. Update `progress.md` with the score, concept-level review schedules per `refs/spaced-repetition.md`, and calibration patterns.
-3. Append a log entry to `log.md`.
+Do not infer understanding merely because confidence and correctness happen to agree on one item. Feedback follows `feedback-levels.md`.

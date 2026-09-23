@@ -4,32 +4,20 @@ Projects are integrative, multi-chapter assignments stored in `projects/proj-{nu
 
 ## When to Create a Project
 
-Only after the learner has completed at least 4-5 chapters with passing quiz scores. Projects should synthesize knowledge, not introduce it.
+For a normal course, use projects after the learner has demonstrated the required concepts from at least three target chapters, usually after chapter 4. Evidence may be passing quizzes (≥3/5) or reviewed equivalent work; reading alone is insufficient.
+
+Short courses: default to labs for fewer than five chapters. If the learner explicitly requests a project, allow a proportionate capstone integrating the available targets after checking those prerequisites; do not impose a contradictory four-chapter minimum. A task practicing one isolated concept remains a lab.
 
 ## Directory Structure
-```
-projects/proj-01-topic/
-├── README.md              ← full project brief + milestones
-├── starter/               ← scaffolding code (compiles, mostly empty)
-│   ├── src/
-│   │   ├── main.rs
-│   │   └── lib.rs
-│   ├── tests/
-│   ├── provided/
-│   ├── run.sh
-│   ├── test.sh
-│   └── Cargo.toml
-├── reviews/               ← review notes, generated only when requested
-└── solution/              ← reference solution (generated on request only)
-    └── ...
-```
+
+Use the tier-specific layout in `refs/assignment-quality.md`. Milestones live in `README.md`. Structured scaffolds compile; open projects provide requirements and acceptance criteria without imposing a hidden reference architecture.
 
 ## README.md Structure
 
 ```markdown
 # Project {N}: {Title}
 > Chapters: [[chapters/03-topic]], [[chapters/04-topic]], [[chapters/06-topic]], ...
-> Difficulty: intermediate | advanced
+> Difficulty: structured | open
 > Estimated time: 2-6 hours
 > Editable paths: `starter/src/`
 > Frozen paths: `starter/tests/`, `starter/provided/`, `starter/run.sh`, `starter/test.sh`
@@ -39,7 +27,7 @@ projects/proj-01-topic/
 2-3 paragraphs. What the learner will build, why it matters, and what real-world scenario it simulates.
 
 ## Architecture
-Describe the high-level design the learner should aim for — modules, data flow, key interfaces. Include a simple diagram if helpful (ASCII or mermaid).
+For structured projects, describe the necessary interfaces and module skeleton. For open projects, state external constraints and ask the learner to propose the architecture; do not pre-solve the design. Include a diagram only when it clarifies a given constraint.
 
 ## Milestones
 Break the project into 3-5 sequential milestones. Each milestone produces something runnable or testable.
@@ -63,20 +51,17 @@ List 2-3 open design questions the learner must think through. Don't give the an
 Optional extensions that push beyond the course scope.
 
 ## Submission
-When done, tell the tutor. The project will be reviewed milestone by milestone and logged to progress.md.
+Ask for a review at each milestone. A requested review includes recording its result and milestone progress; ordinary coaching does not update records.
 ```
 
 ## Design Rules
-1. Projects span at least 3 chapters. If it only needs 1-2, it's a lab, not a project.
+1. Normally synthesize at least three chapters; apply the explicit short-course capstone exception above.
 2. Milestones must be sequential — each builds on the previous. No parallel tracks.
-3. The starter scaffold must compile/run out of the box (even if it does nothing useful yet).
+3. A structured scaffold must compile/run and its checks must expose the unfinished target. Open projects need objective acceptance criteria, not a pre-written scaffold.
 4. Include real-world motivation — "you're building X because Y is a common problem."
 5. Design Decisions section is mandatory. Projects teach architecture thinking, not just coding.
-6. Difficulty should be one step above the hardest lab the learner has completed.
-7. Apply `refs/assignment-quality.md` before release.
-8. Every milestone must map to chapter concepts, TODOs, and tests/checks or a clear manual review rubric.
-9. Tests/checks should fail for the initial scaffold and become progressively passable as milestones are completed.
-10. Pre-fill setup and boilerplate that are not the target skill; difficulty should come from design judgment and concept application, not environment friction.
+6. Before generating, read `progress.md` and pick the difficulty tier (`structured` or `open`) per the Difficulty Tiers section of `refs/assignment-quality.md` — scaffold fading and the feedback loop decide, not intuition.
+7. Apply `refs/assignment-quality.md` (layout, TODO design, tests, publishability gate) before release. Every milestone must map to chapter concepts and to tests/checks or a clear manual review rubric.
 
 ## Non-Code Adaptation
 
@@ -94,3 +79,19 @@ projects/proj-01-topic/
 ```
 
 Each milestone in a non-code project produces a deliverable (an essay section, an analysis, a documented argument) evaluated against `rubric.md`. The milestone checkpoint is a tutor review, not a test script.
+
+### README.md for non-code projects
+
+Use the same README structure as code projects, with this metadata block:
+
+```markdown
+# Project {N}: {Title}
+> Chapters: [[chapters/03-topic]], [[chapters/04-topic]], [[chapters/05-topic]]
+> Difficulty: structured | open
+> Estimated time: 2-6 hours
+> Editable paths: `starter/notes.md`
+> Frozen paths: `starter/provided/`, `starter/rubric.md`
+> Check command: milestone review against `starter/rubric.md`
+```
+
+Each milestone section names its deliverable and the rubric criteria it is evaluated against.
